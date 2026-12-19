@@ -2,22 +2,14 @@ import streamlit as st
 from openai import OpenAI
 
 # ============ НАСТРОЙКИ ============
-# Ключ API берётся из секретов Streamlit (см. инструкцию ниже).
-# Если хочешь для теста вставить ключ прямо сюда — раскомментируй строку ниже:
-# API_KEY = "ВСТАВЬ_СВОЙ_КЛЮЧ_ОТ_GEMINI"
-
 try:
     API_KEY = st.secrets["GEMINI_API_KEY"]
 except Exception:
-    API_KEY = "ВСТАВЬ_КЛЮЧ_ОТ_GEMINI_ИЛИ_НАСТРОЙ_СЕКРЕТ"
+    API_KEY = "ВСТАВЬ_КЛЮЧ_ОТ_GEMINI"
 
 BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 MODEL = "gemini-flash-latest"
-
-# --- DEEPSEEK (когда понадобится — закомментируй Gemini выше и раскомментируй это) ---
-# BASE_URL = "https://api.deepseek.com"
-# MODEL = "deepseek-chat"
-# ====================================
+# ==================================
 
 client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
@@ -40,22 +32,36 @@ if prompt := st.chat_input("Напиши сообщение..."):
         placeholder = st.empty()
         full_response = ""
         try:
-stream = client.chat.completions.create(
-    model=MODEL,
-    messages=st.session_state.messages,
-    stream=True,
-    max_tokens=4096,          # Увеличиваем лимит, чтобы хватило и на размышления, и на ответ
-    reasoning_effort="low",   # Просим модель размышлять меньше
-)
+            stream = client.chat.completions.create(
+                model=MODEL,
+                messages=st.session_state.messages,
+                stream=True,
+                max_tokens=4096,
+                reasoning_effort="low",
+            )
             for chunk in stream:
+                if not chunk.choices:
+                    continue
                 delta = chunk.choices[0].delta.content or ""
                 full_response += delta
                 placeholder.markdown(full_response + "▌")
-            placeholder.markdown(full_response)
+
+            # Если поток вдруг вернул пустоту — пробуем обычный запрос
+            if not full_response.strip():
+                resp = client.chat.completions.create(
+                    model=MODEL,
+                    messages=st.session_state.messages,
+                    stream=False,
+                    max_tokens=4096,
+                    reasoning_effort="low",
+                )
+                full_response = resp.choices[0].message.content or ""
+
+            placeholder.markdown(full_response if full_response.strip() else "…")
         except Exception as e:
             st.error(f"Ошибка: {e}")
 
-    if full_response:
+    if full_response.strip():
         st.session_state.messages.append(
             {"role": "assistant", "content": full_response}
         )
