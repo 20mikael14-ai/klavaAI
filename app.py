@@ -40,11 +40,13 @@ if prompt := st.chat_input("Напиши сообщение..."):
         placeholder = st.empty()
         full_response = ""
         try:
-            stream = client.chat.completions.create(
-                model=MODEL,
-                messages=st.session_state.messages,
-                stream=True,
-            )
+stream = client.chat.completions.create(
+    model=MODEL,
+    messages=st.session_state.messages,
+    stream=True,
+    max_tokens=4096,          # Увеличиваем лимит, чтобы хватило и на размышления, и на ответ
+    reasoning_effort="low",   # Просим модель размышлять меньше
+)
             for chunk in stream:
                 delta = chunk.choices[0].delta.content or ""
                 full_response += delta
