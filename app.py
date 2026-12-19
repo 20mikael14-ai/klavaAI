@@ -12,7 +12,7 @@ except Exception:
     API_KEY = "ВСТАВЬ_КЛЮЧ_ОТ_GEMINI_ИЛИ_НАСТРОЙ_СЕКРЕТ"
 
 BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
-MODEL = "gemini-2.5-flash"
+MODEL = "gemini-flash-latest"
 
 # --- DEEPSEEK (когда понадобится — закомментируй Gemini выше и раскомментируй это) ---
 # BASE_URL = "https://api.deepseek.com"
